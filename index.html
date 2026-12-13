@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音の街</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<style>
+:root { --ink: #f3f0ff; --dim: #b9b2dc; --panel: rgba(13, 10, 38, .86); --line: rgba(176, 160, 255, .26); --hot: #ff4fa3; --num: Bahnschrift, "Segoe UI", "Yu Gothic UI", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #0d0a26; color: var(--ink); font: 16px/1.6 "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 18px; touch-action: manipulation; }
+button:hover { border-color: var(--dim); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.main { background: var(--hot); border-color: var(--hot); color: #24031a; font-weight: 700; font-size: 18px; }
+.main:hover { background: #ff77b9; border-color: #ff77b9; }
+
+#menu { position: fixed; inset: 0 auto 0 0; width: min(440px, 100%); padding: 40px 32px 28px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; display: flex; flex-direction: column; gap: 22px; }
+h1 { font-size: 52px; line-height: 1.1; font-weight: 800; letter-spacing: .04em; text-shadow: 0 0 26px rgba(255, 79, 163, .55); }
+h1 + p { color: var(--dim); margin-top: 10px; }
+h2 { font-size: 14px; font-weight: 600; color: var(--dim); margin-bottom: 8px; }
+#songs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.song { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 12px; align-items: center; text-align: left; padding: 6px; line-height: 1.35; } .song img { grid-row: 1 / 3; width: 48px; height: 48px; border-radius: 7px; object-fit: cover; }
+.song b { align-self: end; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song span { align-self: start; color: var(--dim); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.song[aria-pressed=true], #level [aria-pressed=true] { background: rgba(255, 79, 163, .18); border-color: var(--hot); }
+#level { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#cast { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; } #cast[aria-busy] { opacity: .7; }
+#cast button { display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; align-items: center; text-align: left; padding: 6px; line-height: 1.35; } #cast img { grid-row: 1 / 3; width: 64px; height: 64px; border-radius: 7px; object-fit: cover; background: #2a2550; } #cast b { font-weight: 600; align-self: end; } #cast span { font-size: 12px; color: var(--dim); align-self: start; }
+#cast [aria-pressed=true] { background: rgba(255, 79, 163, .18); border-color: var(--hot); } #castm:empty, #cast:empty { display: none; }
+.go { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.how, #keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.how { padding-top: 10px; } .how > *, #keys > * { text-align: center; border: 1px solid var(--line); border-bottom: 4px solid var(--c); border-radius: 9px; padding: 5px 1px; line-height: 1.25; background: rgba(60, 50, 110, .55); }
+.how b, #keys b { display: block; font-size: 19px; } .how span, #keys span { display: block; font-size: 11px; color: var(--dim); white-space: nowrap; }
+.how [aria-pressed=true] { outline: 2px solid var(--hot); } #bindm { min-height: 1.6em; margin-top: 8px; color: var(--ink); } .sets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; } .sets [aria-pressed=true] { background: rgba(255, 79, 163, .18); border-color: var(--hot); }
+.how .up, #keys .up { transform: translateY(-11px); background: #07051a; border-color: rgba(176, 160, 255, .45); border-bottom-color: var(--c); }
+.how .wide, #keys .wide { grid-column: 1 / -1; width: 62%; justify-self: center; padding: 2px; display: flex; gap: 10px; align-items: baseline; justify-content: center; } .how .wide b, #keys .wide b { font-size: 14px; }
+.note { font-size: 14px; color: var(--dim); }
+details { border-top: 1px solid var(--line); padding-top: 14px; }
+summary { cursor: pointer; color: var(--dim); }
+.row { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.row input[type=range] { flex: 1; accent-color: var(--hot); min-width: 120px; }
+#calm, #bgm { width: 20px; height: 20px; accent-color: var(--hot); }
+#msg:empty { display: none; } #msg { color: #ff9aa4; }
+
+.box { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; background: rgba(10, 7, 30, .74); padding: 24px; }
+.box strong { font-size: 26px; max-width: 80vw; }
+.box .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#prog { position: absolute; inset: 0 0 auto; height: 4px; background: rgba(255, 255, 255, .12); } #bar { height: 100%; background: var(--ink); transform-origin: 0 0; transform: scaleX(0); }
+#score { position: absolute; top: 18px; left: 26px; font-family: var(--num); font-size: 42px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; text-shadow: 0 2px 14px #0d0a26; }
+#pauseb { position: absolute; top: 18px; right: 22px; pointer-events: auto; background: var(--panel); }
+#autob { position: absolute; top: 18px; right: 148px; background: var(--panel); border-radius: 10px; padding: 11px 16px; }
+#side, #judge { position: absolute; text-align: center; text-shadow: 0 3px 22px #0d0a26, 0 0 4px #0d0a26; }
+#side { left: max(96px, 7%); top: 40%; min-width: 160px; }
+#combo { font-family: var(--num); font-size: 96px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; } #combol { font-size: 15px; color: var(--ink); }
+#judge { left: calc(var(--cx) - 50vw); width: 100%; top: 24%; display: grid; place-items: center; } #judge canvas { max-width: 86vw; height: auto; max-height: 21vh; }
+#pops { position: absolute; inset: 0; overflow: hidden; } #pops div { position: absolute; width: min(clamp(84px, 12.5vh, 150px), 19vw); display: grid; justify-items: center; opacity: 0; will-change: transform, opacity; } #pops canvas { grid-area: 1 / 1; } #pops span { grid-area: 1 / 1; align-self: end; font-size: 14px; font-weight: 700; line-height: 1; padding-bottom: 2px; text-shadow: 0 0 4px #0a0620, 0 0 8px #0a0620, 0 1px 3px #0a0620; }
+/* 灯り: 左端に縦の大きなゲージ。下から上へたまる */
+#life { position: absolute; left: 24px; top: 92px; bottom: 34px; width: 46px; display: grid; grid-template-rows: auto 1fr; gap: 8px; justify-items: center; font-weight: 800; font-size: 19px; white-space: nowrap; text-shadow: 0 0 8px #0d0a26, 0 1px 3px #0d0a26; } #life > div { position: relative; width: 100%; border-radius: 14px; background: rgba(8, 5, 26, .85); border: 3px solid rgba(255, 255, 255, .75); box-shadow: 0 0 0 2px #05030f, 0 4px 20px rgba(0, 0, 0, .6); overflow: hidden; } #life i { position: absolute; inset: 0; transform-origin: 0 100%; }
+#lifeg { background: #ff5468; transition: transform .7s .25s ease-out; } #lifeb { background: linear-gradient(90deg, #ff9a2b, #ffe27a 42%, #ffc93d 60%, #ff8a1f); transition: transform .16s ease-out; box-shadow: 0 0 14px #ffb02e; } #life.low #lifeb { background: linear-gradient(90deg, #d8183a, #ff8c9a 42%, #ff3e58 60%, #c50f30); } #life.low > div { border-color: #ff8592; animation: beat .5s infinite alternate; } @keyframes beat { to { box-shadow: 0 0 18px #ff3e58; } }
+#edge { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 15vmin rgba(255, 20, 60, .75); transition: opacity .4s; }
+/* 右側のスマホ: 投稿が下から上へ流れる。文字の大きさは、スマホの幅に合わせる(cqw) */
+#phone { position: absolute; right: 22px; top: 76px; bottom: 20px; width: var(--pw); max-height: calc(var(--pw) * 2.1); border-radius: 38px; padding: 9px; background: #05030f; border: 2px solid #6d62a8; box-shadow: 0 0 0 3px #17122f, 0 14px 50px rgba(0, 0, 0, .7), 0 0 40px rgba(143, 91, 255, .28); }
+#phone .screen { position: relative; height: 100%; border-radius: 29px; overflow: hidden; background: linear-gradient(#17113a, #0e0a26); container-type: inline-size; display: flex; flex-direction: column; }
+#phone header { position: relative; z-index: 2; flex: none; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 13px 14px 10px; background: #1d1645; border-bottom: 1px solid var(--line); }
+#phone header img { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; } #phone header b { font-size: 15px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#phone .count { font: 700 15px/1 var(--num); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; } #phone .count::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #ff3e6c; }
+#phone .flow { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; } #phone .flow::before { content: ""; position: absolute; inset: 0 0 auto; height: 26px; background: linear-gradient(#17113a, transparent); z-index: 1; }
+.feed { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 12px; } .post { display: grid; grid-template-columns: 13cqw 1fr; gap: 9px; align-items: start; } .post img { width: 13cqw; height: 13cqw; border-radius: 50%; object-fit: cover; margin-top: 2px; }
+.post > div { justify-self: start; min-width: 0; padding: 6px 12px 8px; border-radius: 5px 16px 16px; background: #2c2460; } .post span { display: block; font-size: max(12px, 4.2cqw); line-height: 1.3; color: #cbc2f2; white-space: nowrap; } .post p { font-size: max(18px, 6.9cqw); font-weight: 700; line-height: 1.3; color: #fff; word-break: auto-phrase; overflow-wrap: anywhere; }
+/* 踊る子の投稿は、大きく、明るい地に濃い文字 */
+.post.star { grid-template-columns: 16cqw 1fr; } .post.star img { width: 16cqw; height: 16cqw; box-shadow: 0 0 0 3px var(--t, #ff9ccd); } .post.star > div { background: var(--t, #ff9ccd); } .post.star span { color: #2a0f33; font-weight: 700; } .post.star span::after { content: "おどる子"; margin-left: 7px; padding: 1px 7px; border-radius: 9px; background: #1a1038; color: #fff; font-size: .88em; }
+#phone.lamp .post.star span::after { content: none; }
+.post.star p { color: #150a26; font-weight: 800; font-size: max(20px, 7.6cqw); } .post[data-tone=good] { --t: #ffd25a; } .post[data-tone=bad] { --t: #ff8a73; }
+/* 遊び方の案内は流さず、上に固定する */
+.pin { position: relative; z-index: 2; flex: none; margin: 10px 10px 0; padding: 10px 12px 12px; border-radius: 16px; background: #04231f; border: 3px solid #1fe6c4; box-shadow: 0 0 22px rgba(31, 230, 196, .5); display: grid; grid-template-columns: auto 1fr; gap: 6px 9px; align-items: center; } .pin img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; } .pin span { font-size: 14px; font-weight: 700; color: #7ff5df; } .pin p { grid-column: 1 / -1; font-size: max(20px, 7.8cqw); font-weight: 800; line-height: 1.35; color: #fff; word-break: auto-phrase; }
+/* せまい画面: 上の真ん中に、横長に小さく出す */
+body:not(.side) #phone { left: 50%; right: auto; top: 14px; bottom: auto; transform: translateX(-50%); width: min(420px, 46vw); height: 148px; border-radius: 22px; padding: 5px; }
+body:not(.side) :is(#phone .screen, .pin) { border-radius: 16px; } body:not(.side) #phone header { display: none; } body:not(.side) .post { grid-template-columns: 38px 1fr; } body:not(.side) .post img { width: 38px; height: 38px; } body:not(.side) .post p { font-size: 18px; } body:not(.side) .post.star p { font-size: 20px; } body:not(.side) .post span { font-size: 12px; } body:not(.side) .post > div { padding: 3px 12px 5px; }
+body:not(.side) .pin { position: absolute; inset: 0; margin: 0; align-content: center; } body:not(.side) .pin p { font-size: 20px; }
+@media (max-width: 620px) { body:not(.side) #phone { top: 68px; left: auto; right: 12px; transform: none; width: calc(100vw - 96px); height: 132px; } }
+/* 導入: 曲の画像を、濡れた道に映るポスターのように見せる */
+#intro { position: fixed; inset: 0; z-index: 4; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 96px); padding: 0 7vw 9vh; background: rgba(6, 3, 20, .72); transition: opacity .55s ease-in; animation: fade .35s backwards; perspective: 1400px; } @keyframes fade { from { opacity: 0; } }
+#intro .wash { position: absolute; left: -12%; top: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(46px) saturate(1.5) brightness(.5); opacity: .8; z-index: -1; animation: drift 9s ease-out; } @keyframes drift { from { transform: scale(1.15); } }
+#intro .sleeve { position: relative; transform: rotateY(13deg); animation: arrive .95s cubic-bezier(.16, .9, .25, 1) backwards; } @keyframes arrive { from { transform: translateX(-9vw) rotateY(68deg); opacity: 0; } }
+#intro .sleeve img { display: block; width: auto; height: auto; min-height: min(38vh, 24vw); max-width: 44vw; max-height: 52vh; object-fit: cover; border-radius: 10px; box-shadow: 0 30px 80px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .25); }
+#intro .sleeve .glass { position: absolute; left: 0; top: calc(100% + 8px); width: 100%; height: 100%; min-height: 0; transform: scaleY(-1); opacity: .42; filter: blur(3px); box-shadow: none; mask-image: linear-gradient(transparent 62%, #000); }
+#intro .words { min-width: 0; display: grid; gap: 2.2vh; animation: rise .8s .22s cubic-bezier(.16, .9, .25, 1) backwards; } @keyframes rise { from { transform: translateY(5vh); opacity: 0; } }
+#intro h2 { margin: 0; color: #fff; font-weight: 800; line-height: 1.22; overflow-wrap: anywhere; word-break: auto-phrase; text-shadow: 0 4px 30px rgba(6, 3, 20, .8); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; } #intro h2[data-len=s] { font-size: clamp(38px, 5.6vw, 112px); } #intro h2[data-len=m] { font-size: clamp(30px, 4vw, 80px); } #intro h2[data-len=l] { font-size: clamp(24px, 2.9vw, 58px); }
+#intro .facts { font-size: clamp(17px, 1.6vw, 28px); font-weight: 600; color: #e6dfff; } #intro .state { font-size: max(16px, 1.05vw); min-height: 1.6em; color: #d6cff2; opacity: 0; transition: opacity .4s; } #intro.slow .state { opacity: 1; }
+.lamps { display: grid; grid-template-columns: repeat(4, minmax(0, max(110px, 8vw))); gap: 12px; margin-top: 1vh; } .lamps i { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .18); } .lamps span { display: block; margin-top: 8px; font-size: max(15px, 1.05vw); font-weight: 600; color: #a79fd0; transition: color .2s; }
+.lamps .on i { background: var(--c); box-shadow: 0 0 22px var(--c), 0 0 6px var(--c); animation: lamp .45s, thump var(--beat) .45s infinite; } .lamps .on span { color: #fff; } @keyframes lamp { 40% { transform: scaleY(2.6); filter: brightness(2); } } @keyframes thump { 0% { transform: scaleY(1.7); } 45% { transform: none; } }
+#intro.out { opacity: 0; pointer-events: none; } #intro.out .sleeve { transform: scale(1.16); transition: transform .6s ease-in; } #intro.calm, #intro.calm * { animation: none !important; } #intro.calm .sleeve { transform: none; }
+@media (max-aspect-ratio: 1/1) { #intro { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; text-align: center; gap: 9vh; padding: 0 6vw 12vh; } #intro .sleeve { transform: none; } #intro .sleeve img { max-width: 78vw; max-height: 36vh; min-height: 0; } #intro .words { justify-items: center; z-index: 1; } .lamps { width: 100%; justify-content: center; } #intro h2[data-len] { font-size: clamp(24px, 5.6vw, 48px); } }
+#count { position: absolute; inset: 0 auto 0 calc(var(--cx) - 50vw); width: 100%; display: grid; place-content: center; font-size: 170px; font-weight: 800; text-shadow: 0 4px 30px #0d0a26; }
+#keys { position: absolute; bottom: 12px; left: var(--cx); transform: translateX(-50%); width: min(600px, 94vw); }
+#keys button { pointer-events: auto; touch-action: none; user-select: none; transition: opacity .15s; } #keys .off { opacity: .4; }
+
+#rank { font-family: var(--num); font-size: 130px; line-height: 1; font-weight: 800; color: var(--hot); } #rsay { background: #fff; color: #1a1038; border-radius: 16px; padding: 7px 18px; font-weight: 700; } #rank.lost { font: 800 96px/1.3 "Yu Mincho", serif; color: #ff5468; } #rscore { font-family: var(--num); font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+#rparts { display: grid; gap: 8px; width: min(380px, 84vw); } #rparts div { display: grid; grid-template-columns: 76px 1fr 48px; gap: 12px; align-items: center; text-align: left; font-variant-numeric: tabular-nums; }
+#rparts i { height: 8px; border-radius: 4px; background: linear-gradient(var(--c), var(--c)) 0 0 / calc(var(--v) * 100%) 100% no-repeat rgba(255, 255, 255, .14); }
+@media (max-width: 620px) { #life { left: 12px; top: 150px; bottom: 46vh; width: 32px; font-size: 15px; }  #menu { padding: 26px 20px; } h1 { font-size: 42px; } #score { font-size: 28px; left: 16px; } #side { left: 16px; top: 62px; min-width: 0; text-align: left; } #combo { font-size: 48px; } #autob { top: 74px; right: 22px; } }
+
+/* 物語: 字幕、セリフ、タイトル、曲を入れる、選ぶ */
+#veil, #film, #orbs { position: fixed; inset: 0; pointer-events: none; } #veil { background: #04020c; opacity: 0; }
+#film::before, #film::after { content: ""; position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height .7s; } #film::before { top: 0; } #film::after { bottom: 0; } [data-scene=opening] #film::before, [data-scene=opening] #film::after { height: 9vh; }
+#cap { position: absolute; left: 5%; right: 5%; bottom: 20vh; text-align: center; font-size: clamp(22px, 2.8vw, 46px); font-weight: 500; text-shadow: 0 0 22px #080518, 0 2px 8px #080518; opacity: 0; }
+#talk { position: fixed; left: 50%; bottom: 9vh; transform: translateX(-50%); max-width: 92vw; background: rgba(13, 10, 38, .9); border: 2px solid rgba(255, 79, 163, .85); border-radius: 18px; padding: 14px 30px; font-size: clamp(17px, 1.9vw, 26px); font-weight: 600; pointer-events: none; z-index: 5; } #talkr { opacity: 0; }
+[data-scene=opening] #talk { bottom: 13vh; }
+#skip { position: fixed; right: 26px; bottom: 24px; z-index: 6; background: rgba(13, 10, 38, .8); min-width: 120px; }
+#orbs i { position: absolute; left: 50%; top: 42%; width: 9vmin; height: 9vmin; border-radius: 50%; background: radial-gradient(circle, #fff 0 9%, var(--c) 22%, transparent 70%); mix-blend-mode: screen; }
+#partl { position: fixed; left: 0; right: 0; top: 46%; text-align: center; pointer-events: none; text-shadow: 0 0 24px #080518, 0 2px 8px #080518; } #partl div { -webkit-text-stroke: 10px rgba(8, 5, 24, .85); paint-order: stroke fill; } #partn { font-size: clamp(44px, 6vw, 92px); font-weight: 800; line-height: 1.2; } #partw { font-size: clamp(20px, 2.4vw, 40px); font-weight: 500; } body:not([data-scene=split]) #partl { display: none; }
+.center { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; padding: 24px; }
+#gate { background: rgba(4, 2, 12, .82); } #gate p { color: var(--dim); }
+#title { gap: 14px; align-content: center; padding-bottom: 16vh; } #title h1, .neon { font-size: clamp(72px, 13vw, 210px); letter-spacing: .02em; color: #fff3fa; -webkit-text-stroke: clamp(2px, .3vw, 5px) #ff4fa3; paint-order: stroke fill; text-shadow: 0 0 18px #ff8cc6, 0 0 60px #ff4fa3, 0 0 110px rgba(255, 79, 163, .6); } #title p { font-size: clamp(18px, 2.2vw, 36px); font-weight: 500; text-shadow: 0 0 18px #080518, 0 0 6px #080518; margin: 0; }
+#title .main { font-size: clamp(20px, 2vw, 30px); padding: 16px 54px; border-radius: 14px; margin-top: 12px; } .plain { background: rgba(13, 10, 38, .72); }
+#add .panel { width: min(680px, 92vw); display: grid; gap: 14px; } #add { align-content: start; padding-top: 12vh; }
+#drop { display: grid; gap: 4px; place-items: center; cursor: pointer; padding: 54px 20px; border: 3px dashed rgba(176, 160, 255, .7); border-radius: 22px; background: rgba(13, 10, 38, .82); } #drop b { font-size: 28px; } #drop span { color: var(--dim); } #drop:hover, #drop.over { border-color: #ff8cc6; background: rgba(70, 20, 70, .85); } #drop:focus-within { outline: 3px solid #fff; outline-offset: 3px; } #file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#urlf { display: grid; grid-template-columns: 1fr auto; gap: 8px; } #urlf input { min-width: 0; background: rgba(13, 10, 38, .85); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; } #urlf button, #add .btns button { background: rgba(13, 10, 38, .85); } .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#jobp { border: 1px solid var(--line); border-radius: 22px; background: rgba(13, 10, 38, .86); padding: 30px 28px; display: grid; gap: 10px; } #jobt { font-size: 24px; overflow-wrap: anywhere; } #jobb { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .12); overflow: hidden; } #jobb i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #5b8cff, #ffb02e, #1fe6c4, #ff4fa3); transition: width .6s; } #adde { color: #ff9aa4; text-shadow: 0 0 8px #080518; } #adde:empty { display: none; }
+#choose { align-content: start; padding-top: 16vh; } #choose h2 { font-size: clamp(24px, 3vw, 44px); color: var(--ink); text-shadow: 0 0 18px #080518; margin: 0; overflow-wrap: anywhere; } #choose .two { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 18px; } #choose .two button { background: rgba(20, 15, 52, .9); border: 2px solid var(--line); border-radius: 18px; padding: 26px 16px; } #choose .two button:hover, #choose .two button:focus-visible { border-color: #ff8cc6; background: rgba(120, 35, 95, .9); } #choose b { display: block; font-size: clamp(22px, 2.4vw, 34px); } #choose span { color: #d6cff2; font-size: 15px; }
+#kiku { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr; background: #0d0a26; z-index: 8; } #kiku div { display: flex; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); } #kiku div span { color: var(--dim); margin-left: auto; font-size: 14px; } #kiku button { padding: 7px 16px; } #kiku iframe { width: 100%; height: 100%; border: 0; }
+.go { grid-template-columns: 1fr 1fr; } .go .main { grid-column: 1 / -1; } #addb { width: 100%; margin-top: 6px; border-style: dashed; } #chip { width: 100%; margin-top: 6px; background: rgba(31, 230, 196, .14); border-color: #1fe6c4; overflow-wrap: anywhere; }
+@media (max-width: 620px) { #choose .two { grid-template-columns: 1fr; } #skip { right: 14px; bottom: 14px; } #urlf { grid-template-columns: 1fr; } }
+@media (max-height: 560px) { #add, #choose { padding-top: 5vh; } #drop { padding: 24px 20px; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+
+<div id="veil"></div>
+<div id="film"><p id="cap"></p></div><div id="orbs" aria-hidden="true"></div><div id="partl" role="status"><div id="partn"></div><div id="partw"></div></div>
+<p id="talk" role="status" hidden><span id="talkt" aria-hidden="true"></span><span id="talkr" aria-hidden="true"></span></p>
+<button id="skip" hidden>スキップ</button>
+
+<section id="gate" class="center" hidden><button id="open" class="main">物語をはじめる</button><p>音が出ます。途中で飛ばせます。</p></section>
+<section id="title" class="center" hidden><h1>音の街</h1><p>あなたの曲で、灯りをともす。</p><button id="begin" class="main">はじめる</button><button id="again0" class="plain">オープニングを見る</button></section>
+
+<section id="add" class="center" hidden><div class="panel">
+  <div id="entry" class="panel"><label id="drop"><input type="file" id="file" accept="audio/*,video/*,.wma,.m4a,.flac,.ogg,.mkv"><b>曲をここに落とす</b><span>MP3 や WAV、動画ファイルも。押して選ぶこともできます</span></label>
+    <form id="urlf"><input type="url" id="url" placeholder="動画の URL を貼る" aria-label="動画の URL"><button>URL から入れる</button></form></div>
+  <div id="jobp" hidden><strong id="jobt"></strong><div id="jobb"><i></i></div><p id="jobs" role="status"></p><p class="note">4分の曲で3分ほどかかります。画面は閉じずに待っていてください。</p></div>
+  <p id="adde" role="alert"></p><div class="btns"><button id="addx"></button></div>
+</div></section>
+
+<section id="choose" class="center" hidden><h2 id="chooset"></h2><div class="two"><button id="cplay"><b>あそぶ</b><span>街で、曲を叩く</span></button><button id="clisten"><b>じっくり聴く</b><span>コードを見る、音を分けて聴く</span></button></div><button id="cmenu" class="plain">曲選びへ</button></section>
+
+<section id="kiku" hidden><div><button id="kback">街へ戻る</button><button id="kplay" class="main">この曲であそぶ</button><span>じっくり聴く</span></div><iframe id="kf" title="じっくり聴く"></iframe></section>
+
+<main id="menu" hidden>
+  <header><h1>音の街</h1><p>流れてくる光に合わせてキーを押すと、街が演奏します。外すと灯りが減り、尽きるとそこで終わりです。</p></header>
+  <section><h2>曲</h2><div id="songs"></div><button id="addb">曲を入れる</button><button id="chip" hidden></button></section>
+  <section><h2>おどる子</h2><div id="cast"></div><p id="castm" class="note" role="alert"></p></section>
+  <section><h2>むずかしさ</h2><div id="level"><button value="easy">かんたん</button><button value="normal">ふつう</button><button value="hard">むずかしい</button></div></section>
+  <div class="go"><button id="start" class="main">あそぶ</button><button id="listen">じっくり聴く</button><button id="auto">おまかせで見る</button></div>
+  <p id="msg" role="alert"></p>
+  <section><h2>使うキー</h2><div id="how" class="how"></div><p id="bindm" class="note" role="status"></p><div class="sets"><button id="keys7">7キー</button><button id="keys4">4キーにまとめる</button></div><p class="note" style="margin-top:10px">変えたい所を押してから、使いたいキーを押します。同じキーをいくつかの場所に使うと、少ない指で遊べます。長く伸びた光は、押しっぱなしにします。</p><p id="finger" class="note" style="margin-top:6px">左手は薬指S・中指E・人差し指F、右手は人差し指J・中指I・薬指L、親指でスペース。</p></section>
+  <details><summary>調整</summary>
+    <div class="row"><label for="offset">タイミング</label><input id="offset" type="range" min="-150" max="150" step="5"><span id="offsetv"></span></div><p class="note">「おそい」ばかり出るときは右へ、「はやい」ばかり出るときは左へ。</p>
+    <label class="row"><input id="calm" type="checkbox">光とゆれを、ひかえめにする</label>
+    <label class="row"><input id="bgm" type="checkbox">メニューの音楽を鳴らす</label>
+    <div class="row"><button id="again1">オープニングを見る</button><button id="guide">遊び方の案内をもう一度</button></div><p id="guidem" class="note" role="status"></p>
+  </details>
+</main>
+
+<section id="intro" hidden><img class="wash" alt=""><div class="sleeve"><img alt=""><img class="glass" alt=""></div><div class="words"><h2></h2><p class="facts"></p><div class="lamps" aria-hidden="true"></div><p class="state" role="status"></p></div></section>
+
+<div id="loading" class="box" hidden><strong id="loadt"></strong><p id="loads" role="status"></p></div>
+
+<div id="hud" hidden>
+  <div id="prog"><div id="bar"></div></div><div id="score">0</div><span id="autob">おまかせ再生中</span><button id="pauseb">一時停止</button>
+  <div id="side"><div id="combo"></div><div id="combol">コンボ</div></div><div id="edge"></div><div id="pops" aria-hidden="true"></div><div id="judge"></div><div id="life" role="meter" aria-label="街の灯り" aria-valuemin="0" aria-valuemax="100"><span>灯り</span><div><i id="lifeg"></i><i id="lifeb"></i></div></div>
+  <div id="phone" hidden><div class="screen"><header><img alt=""><b></b><span class="count"></span></header><div class="pin" role="status" hidden><img alt=""><span>遊び方</span><p></p></div><div class="flow" aria-hidden="true"><div class="feed"></div></div></div></div>
+  <div id="count"></div>
+  <div id="keys"></div>
+</div>
+
+<div id="pause" class="box" hidden><strong>一時停止中</strong><div class="btns"><button id="resume" class="main">つづける</button><button id="again">最初から</button><button id="quit">曲選びへ</button></div></div>
+
+<div id="result" class="box" hidden><div id="rank"></div><strong id="rtitle"></strong><div id="rscore"></div><p id="rbest" class="note"></p><p id="rsay"></p><div id="rparts"></div><div class="btns"><button id="retry" class="main">もう一度あそぶ</button><button id="back">曲選びへ</button></div></div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

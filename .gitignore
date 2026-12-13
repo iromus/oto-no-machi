@@ -1,0 +1,7 @@
+cache/
+__pycache__/
+songs/
+.venv/
+port.txt
+model/*.vrm
+model/*.vrma

@@ -1,0 +1,14 @@
+demucs==4.1.0
+librosa==0.11.0
+soundfile==0.14.0
+imageio-ffmpeg==0.8.2
+yt-dlp[default]>=2026.10.21
+numpy
+scipy
+scikit-learn
+onnxruntime
+numba
+mir-eval==0.8.2
+pretty-midi==0.2.11.post0
+typing-extensions
+setuptools<81

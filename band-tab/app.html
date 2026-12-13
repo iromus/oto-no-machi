@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>楽曲分解</title>
+<style>
+:root{color-scheme:light dark;--bg:#eceff0;--panel:#fff;--ink:#15191c;--soft:#59636a;--line:#d5dbde;--now:#d2361b;--now-ink:#fff;--loop:#fae3dc;--stage:#15191c;--stage-ink:#f2f5f6;--stage-soft:#9aa5ab;--stage-line:#333b40;--stage-now:#ff6b4a;--warn:#b02a12}
+@media (prefers-color-scheme:dark){:root{--bg:#101314;--panel:#1a1e20;--ink:#ecf0f1;--soft:#9ba6ac;--line:#2f373b;--now:#ff6b4a;--now-ink:#1c0c07;--loop:#3b241d;--stage:#1f2528;--stage-line:#3a4449;--warn:#ff9179}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI Variable Text","Segoe UI","BIZ UDPGothic","Yu Gothic UI","Hiragino Sans",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;white-space:nowrap;font-weight:600;transition:border-color .12s,background-color .12s}
+button:hover{border-color:var(--soft)}
+button.main{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.quiet{border-color:transparent;background:none;color:var(--soft)}
+button.quiet:hover{color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=text],input[type=url]{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+:focus-visible{outline:2px solid var(--now);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:currentColor;flex:none}
+h1,h2{margin:0;line-height:1.3;overflow-wrap:anywhere;text-wrap:balance}
+.soft{color:var(--soft);font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+.ch sup{font-size:.58em;line-height:0;vertical-align:.62em;margin-left:.03em}
+.ch i{font-style:normal;font-weight:500;font-size:.78em;margin-left:.03em}
+/* 骨組み */
+#app{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+#side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:18px;padding:22px 14px 14px;background:var(--panel);border-right:1px solid var(--line)}
+#brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-size:18px;font-weight:700}
+#brand svg{width:30px;height:30px}
+#brand span{line-height:1.25}
+#brand small{display:block;font-size:12px;font-weight:500;color:var(--soft)}
+#songs{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+#songs li{position:relative;display:flex;align-items:center;border-radius:8px}
+#songs li:hover{background:var(--bg)}
+#songs li.sel{background:var(--bg)}
+#songs li.sel::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--now)}
+#songs .open{flex:1;min-width:0;display:block;text-align:left;border:0;background:none;padding:9px 4px 9px 14px;white-space:normal;line-height:1.4}
+#songs .open b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#songs .open .soft{font-weight:400}
+#songs .del{border:0;background:none;padding:0 10px;color:var(--soft);opacity:0}
+#songs li:hover .del,#songs .del:focus-visible{opacity:1}
+main{min-width:0;padding:28px clamp(16px,3.5vw,44px) 180px}
+.wrap{max-width:1060px;margin:0 auto}
+/* 曲を入れる */
+#home .wrap{max-width:680px;padding-top:min(9vh,80px)}
+#home h1{font-size:32px;margin-bottom:22px}
+#drop{display:flex;flex-direction:column;align-items:center;gap:4px;border:1.5px dashed var(--soft);border-radius:12px;background:var(--panel);padding:54px 20px;text-align:center;cursor:pointer}
+#drop.over,#drop:hover{border-color:var(--now)}
+#drop b{font-size:19px}
+#drop:focus-within{outline:2px solid var(--now);outline-offset:2px}
+#drop .wave{display:flex;align-items:center;gap:4px;height:44px;margin-bottom:12px}
+#drop .wave span{width:4px;border-radius:2px;background:var(--ink)}
+#drop .wave span:nth-child(5){background:var(--now)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#urlForm{display:flex;gap:8px;margin:14px 0}
+#urlForm input{flex:1;min-width:0}
+#job{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px}
+#job h2{font-size:20px}
+#steps{list-style:none;margin:18px 0;padding:0}
+#steps li{display:flex;align-items:center;gap:12px;padding:7px 0;color:var(--soft)}
+#steps li::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--line);flex:none}
+#steps li.done::before{background:var(--ink);border-color:var(--ink)}
+#steps li.doing{color:var(--ink);font-weight:700}
+#steps li.doing::before{background:var(--now);border-color:var(--now)}
+#meterBar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#meterBar div{height:100%;width:0;background:var(--now);transition:width .6s linear}
+.err{color:var(--warn);font-weight:700}
+/* 練習の画面 */
+.top{display:flex;gap:16px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.top h1{font-size:27px}
+#back{display:none;padding:0}
+#stage{position:sticky;top:12px;z-index:5;display:grid;grid-template-columns:auto minmax(0,1fr);border-radius:12px;background:var(--stage);color:var(--stage-ink);overflow:hidden}
+#nowBox{display:flex;align-items:center;gap:20px;padding:18px 22px;min-width:300px;height:150px}
+#cur{font:700 76px/1 "Segoe UI Variable Display","Segoe UI","BIZ UDPGothic",sans-serif;min-width:1.9em}
+#curSvg svg{width:88px;height:112px;display:block}
+#lane{position:relative;overflow:hidden;border-left:1px solid var(--stage-line);height:150px}
+#lane::after{content:"";position:absolute;left:56px;top:0;bottom:0;width:2px;background:var(--stage-now)}
+#track{position:absolute;inset:0;will-change:transform}
+.run{position:absolute;top:34px;height:82px;border-radius:8px;background:var(--stage-line);padding:9px 11px;font-size:23px;font-weight:700;line-height:1.2;overflow:hidden;white-space:nowrap;border-right:3px solid var(--stage)}
+.run.rest{background:none}
+.run.on{background:var(--stage-now);color:#1c0c07}
+.run .soft{display:block;font-size:12px;font-weight:400;color:inherit;opacity:.75;line-height:1.3}
+.bl{position:absolute;top:10px;font-size:12px;color:var(--stage-soft);padding-left:6px;border-left:1px solid var(--stage-soft);line-height:14px}
+#tools{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin:18px 0 6px}
+#tools .lab{display:block;font-size:12px;color:var(--soft);margin-bottom:3px}
+.grp{display:flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:3px}
+.grp button{min-height:32px;border:0;border-radius:6px;background:none;padding:0 12px}
+.grp button[aria-pressed=true]{background:var(--ink)}
+#mixHead{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:20px 0 6px;min-height:40px}
+#mixHead h2{font-size:15px}
+#mixHead .quiet{padding:0 8px}
+#mixer{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.part{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.part .sw{width:100%;min-height:52px;border:0;border-radius:0;justify-content:space-between;padding:0 12px;gap:6px;background:none;color:var(--soft)}
+.part .sw::after{content:"";width:30px;height:18px;flex:none;border-radius:9px;background:radial-gradient(circle at 9px 9px,var(--panel) 6px,transparent 6.5px),var(--soft);opacity:.6}
+.part .sw[aria-checked=true]{color:var(--ink)}
+.part .sw[aria-checked=true]::after{background:radial-gradient(circle at 21px 9px,var(--panel) 6px,transparent 6.5px),var(--ink);opacity:1}
+.part .sub{display:flex;border-top:1px solid var(--line)}
+.part .sub button{flex:1;min-height:36px;padding:0 2px;border:0;border-radius:0;background:none;font-size:13px;font-weight:500;color:var(--soft)}
+.part .sub button+button{border-left:1px solid var(--line)}
+.part .sub button:hover{color:var(--ink);background:var(--bg)}
+.part :focus-visible{outline-offset:-3px}
+.part .weak{display:block;font-size:11px;font-weight:400;line-height:1.2}
+.part .sw span{text-align:left;line-height:1.3}
+#hint{min-height:22px;margin:6px 0 8px}
+#chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.m{position:relative;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;align-items:center;justify-content:stretch;gap:0;min-height:76px;padding:20px 6px 6px 14px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font-size:25px;font-weight:700;cursor:pointer}
+.m:nth-child(4n){border-right:0}
+.m:hover{background:var(--bg)}
+.m:focus-visible{outline-offset:-3px}
+.m .no{position:absolute;left:14px;top:5px;font-size:11px;font-weight:500;color:var(--soft);line-height:1.4}
+.m .b{overflow:visible;white-space:nowrap;line-height:1.2}
+.m .q{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--now);margin-left:5px;vertical-align:.5em}
+.m .same{color:var(--soft);font-weight:400}
+.m.loop{background:var(--loop)}
+.m.on{background:var(--now);color:var(--now-ink)}
+.m.on .no,.m.on .same{color:inherit}
+.m.on .q{background:currentColor}
+.edit .m .b{min-width:0;min-height:36px;margin-right:4px;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:17px;justify-content:flex-start;gap:0}
+#more{position:relative}
+#more summary{list-style:none;display:flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;font-weight:600}
+#more summary::-webkit-details-marker{display:none}
+#more .menu{position:absolute;right:0;top:46px;z-index:9;display:grid;gap:2px;width:250px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 12px 32px rgb(0 0 0/.18)}
+#more .menu button{justify-content:flex-start;border:0;background:none;font-weight:500}
+#more .menu button:hover{background:var(--bg)}
+#more .menu label{display:flex;align-items:center;justify-content:space-between;padding:2px 14px}
+/* 下の再生バー */
+#dock{position:fixed;left:272px;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:12px clamp(16px,3.5vw,44px);background:var(--panel);border-top:1px solid var(--line)}
+#dock .btns{display:flex;align-items:center;gap:4px}
+#dock .btns .quiet{padding:0 10px}
+#play{width:54px;height:54px;border-radius:50%;padding:0;background:var(--now);border-color:var(--now);color:var(--now-ink)}
+#play svg{width:24px;height:24px}
+#waveBox{position:relative;height:54px}
+#wave{width:100%;height:100%;display:block}
+#seek{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#waveBox:focus-within{outline:2px solid var(--now);outline-offset:3px;border-radius:4px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:24px;width:min(430px,92vw);box-shadow:0 24px 70px rgb(0 0 0/.3)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog b{font-size:17px}
+#roots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0}
+#roots button{padding:0}
+dialog .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#boxInput{width:100%;margin-top:12px}
+@media (max-width:860px){#app{display:block}#side{position:static;height:auto;border-right:0;background:none;padding:18px 16px 0}body.playing #side{display:none}#add{display:none}#songs .del{opacity:1}
+ main{padding:14px 14px 170px}#home .wrap{padding-top:6px}#home h1{font-size:24px}#drop{padding:34px 16px}#back{display:inline-flex}.top{flex-wrap:wrap;align-items:center}.top h1{font-size:21px}
+ #stage{grid-template-columns:1fr;top:8px}#nowBox{height:96px;min-width:0;padding:8px 16px}#cur{font-size:54px}#curSvg svg{width:63px;height:80px}#lane{height:72px;border-left:0;border-top:1px solid var(--stage-line)}.run{top:20px;height:44px;padding:8px 10px;font-size:20px}.run .soft{display:none}.bl{top:3px}
+ #mixer{grid-template-columns:repeat(2,minmax(0,1fr))}#chart{grid-template-columns:repeat(2,minmax(0,1fr))}.m{font-size:22px;min-height:66px}.m:nth-child(2n){border-right:0}#dock{left:0;grid-template-columns:1fr auto;gap:8px 12px;padding:10px 14px}#waveBox{grid-column:1/-1;grid-row:1;height:40px}.edit .m .b{font-size:13px;padding:0 2px}}
+@media print{body{background:#fff;color:#000}#side,#stage,#dock,#tools,#mixHead,#mixer,#hint,#more,#edit,.m .q{display:none!important}#app{display:block}main{padding:0}.m,.m.on,.m.loop{background:none;color:#000;break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<aside id="side">
+ <div id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><g fill="currentColor"><rect x="2" y="9" width="4" height="8" rx="2"/><rect x="8" y="4" width="4" height="18" rx="2"/><rect x="20" y="10" width="4" height="6" rx="2"/></g><rect x="14" y="1" width="4" height="24" rx="2" fill="var(--now)"/></svg><span>楽曲分解<small>コードとパートに分ける</small></span></div>
+ <button id="add" class="main">曲を追加</button>
+ <ul id="songs" aria-label="作った曲"></ul>
+</aside>
+<main>
+ <section id="home"><div class="wrap">
+  <div id="job" hidden aria-live="polite"><h2 id="jobTitle"></h2><ol id="steps"></ol><div id="meterBar"><div id="jobBar"></div></div><p class="soft">4分の曲で2〜3分かかります。アプリは閉じずに待ってください。</p></div>
+  <div id="entry"><h1>曲を、コードとパートに分けます</h1>
+   <label id="drop"><input type="file" id="file" accept="audio/*,video/*,.wma,.m4a,.flac,.ogg,.mkv"><span class="wave" aria-hidden="true"><span style="height:12px"></span><span style="height:24px"></span><span style="height:36px"></span><span style="height:20px"></span><span style="height:44px"></span><span style="height:28px"></span><span style="height:38px"></span><span style="height:18px"></span><span style="height:10px"></span></span><b>音源か動画をここに落とす</b><span class="soft">クリックして選ぶこともできます</span></label>
+   <form id="urlForm"><input type="url" id="url" placeholder="動画の URL を貼る" aria-label="動画の URL"><button>URL から作る</button></form>
+   <p class="soft">解析はこの PC の中で行います。曲はどこにも送りません。</p></div>
+  <p id="homeErr" class="err" role="alert"></p>
+ </div></section>
+
+ <section id="player" hidden><div class="wrap">
+  <div class="top"><div><button id="back" class="quiet">← 曲の一覧</button><h1 id="title"></h1><span class="soft num" id="meta"></span></div>
+   <div style="display:flex;gap:8px"><button id="edit" aria-pressed="false">コードを直す</button>
+   <details id="more"><summary>その他</summary><div class="menu"><button id="rename">題名を変える</button><button id="print">コード表を印刷する</button><button id="shift">小節の頭を1拍うしろへ</button><label>拍子 <select id="meter"><option value="4">4拍子</option><option value="3">3拍子</option></select></label><button id="reset">直す前のコードに戻す</button></div></details></div></div>
+  <div id="stage"><div id="nowBox"><span id="cur" class="ch"></span><span id="curSvg"></span></div><div id="lane" aria-hidden="true"><div id="track"></div></div></div>
+  <div id="mixHead"><h2>パート</h2><button id="allOn" class="quiet">全部鳴らす</button><span id="mixMsg" class="soft" role="status"></span></div>
+  <div id="mixer"></div>
+  <div id="tools">
+   <div><span class="lab">速さ</span><div class="grp" id="speed"><button data-v="0.5">50%</button><button data-v="0.7">70%</button><button data-v="0.85">85%</button><button data-v="1">100%</button></div></div>
+   <div><label class="lab" for="capo">カポ</label><select id="capo"></select></div>
+   <div><span class="lab">くり返し</span><button id="loop">範囲を選ぶ</button></div>
+  </div>
+  <p id="hint" class="soft" role="status"></p>
+  <div id="chart"></div>
+ </div>
+ <div id="dock"><div class="btns"><button id="prev" class="quiet" aria-label="1小節もどる"><svg class="i" viewBox="0 0 18 18"><path d="M3 3h2.4v12H3zM15.5 3v12L6.5 9z"/></svg></button><button id="play" disabled aria-label="再生"></button><button id="next" class="quiet" aria-label="1小節すすむ"><svg class="i" viewBox="0 0 18 18"><path d="M12.6 3H15v12h-2.4zM2.5 3v12l9-6z"/></svg></button></div>
+  <div id="waveBox"><canvas id="wave"></canvas><input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="再生位置"></div><span id="time" class="soft num"></span></div>
+ </section>
+</main>
+</div>
+
+<dialog id="pick"><b id="pickTitle"></b><div id="roots"></div>
+ <div class="grp" id="kind"><button data-v="">メジャー</button><button data-v="m">マイナー</button><button data-v="-">コードなし</button></div>
+ <div class="row"><button class="main" id="toEnd">小節の最後まで変える</button><button id="oneBeat">この拍だけ変える</button><button id="cancel" class="quiet">やめる</button></div></dialog>
+<dialog id="box"><form method="dialog"><b id="boxText"></b><input type="text" id="boxInput" aria-label="題名"><div class="row"><button class="main" id="boxOk" value="ok"></button><button class="quiet" value="">やめる</button></div></form></dialog>
+
+<script>
+const $ = id => document.getElementById(id), SHARP = "C C# D D# E F F# G G# A A# B".split(" "), FLAT = "C Db D Eb E F Gb G Ab A Bb B".split(" ");
+const audio = new Audio(); let S = null, bars = [], cells = [], blob = "", on = new Set(), want = 0, loop = null, picking = null, editing = false, lastBeat = -2, seeking = false, target = null, root = 0, kind = "";
+const api = async (path, body, raw) => { const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"X-App": "1"}, body: raw ? body : JSON.stringify(body)}); const j = await r.json(); if (!r.ok) throw new Error(j.error || "失敗しました"); return j; };
+const parse = c => c === "-" ? null : {r: SHARP.indexOf(c.replace("m", "")), m: c.endsWith("m")};
+const mmss = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+
+/* ── コードの表示(カポの分だけ下げた「押さえる形」) ── */
+const useFlat = () => [5, 10, 3, 8].includes((SHARP.indexOf(S.key) - S.capo + 24) % 12);
+function show(c) { const p = parse(c); return p ? (useFlat() ? FLAT : SHARP)[(p.r - S.capo + 24) % 12] + (p.m ? "m" : "") : "–"; }
+const pretty = c => { const n = show(c), m = n.endsWith("m"), r = m ? n.slice(0, -1) : n; return `<span class="ch">${r[0]}${r[1] ? `<sup>${r[1] === "#" ? "♯" : "♭"}</sup>` : ""}${m ? "<i>m</i>" : ""}</span>`; };
+const ICON = {play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>', pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/></svg>'};
+/* 確認と題名の入力 */
+const box = (text, ok, value) => new Promise(r => { $("boxText").textContent = text; $("boxOk").textContent = ok; $("boxInput").hidden = value === undefined; $("boxInput").value = value ?? ""; $("box").returnValue = ""; $("box").onclose = () => r($("box").returnValue === "ok" ? (value === undefined ? true : $("boxInput").value.trim()) : null); $("box").showModal(); if (value !== undefined) $("boxInput").select(); });
+const OPENS = {C: "x32010", D: "xx0232", E: "022100", G: "320003", A: "x02220", Am: "x02210", Dm: "xx0231", Em: "022000"};
+function frets(c) {
+  const p = parse(c); if (!p) return null; const r = (p.r - S.capo + 24) % 12, n = SHARP[r] + (p.m ? "m" : "");
+  if (OPENS[n]) return [...OPENS[n]].map(x => x === "x" ? -1 : +x);
+  const e = (r + 8) % 12, a = (r + 3) % 12;                                    // 6弦・5弦で、そのコードの根音になるフレット
+  return e <= 4 ? (p.m ? [0, 2, 2, 0, 0, 0] : [0, 2, 2, 1, 0, 0]).map(x => x + e) : [-1, ...(p.m ? [0, 2, 2, 1, 0] : [0, 2, 2, 2, 0]).map(x => x + a)];
+}
+function diagram(c) {
+  const f = frets(c); if (!f) return ""; const on = f.filter(x => x > 0), base = Math.max(...on) <= 4 ? 1 : Math.min(...on); let s = `<svg viewBox="0 0 88 112" role="img" aria-label="${show(c)}の押さえ方">`;
+  const X = i => 16 + i * 12, Y = k => 18 + k * 20, ln = (a, b, c, d, w) => s += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="currentColor" stroke-width="${w}"/>`;
+  for (let i = 0; i < 6; i++) ln(X(i), Y(0), X(i), Y(4), 1); for (let k = 0; k < 5; k++) ln(X(0), Y(k), X(5), Y(k), k === 0 && base === 1 ? 4 : 1);
+  if (base > 1) s += `<text x="1" y="${Y(0) + 15}" font-size="12" fill="currentColor">${base}</text>`;
+  f.forEach((x, i) => { if (x > 0) s += `<circle cx="${X(i)}" cy="${Y(x - base) + 10}" r="5" fill="currentColor"/>`; else s += `<text x="${X(i)}" y="11" text-anchor="middle" font-size="11" fill="currentColor">${x ? "×" : "○"}</text>`; });
+  return s + "</svg>";
+}
+function bestCapo() { const n = {}; S.chords.forEach(c => c !== "-" && (n[c] = (n[c] || 0) + 1)); let best = [0, -1];
+  for (let k = 0; k <= 5; k++) { let v = -k * .01; const keep = S.capo; S.capo = k; for (const c in n) { const p = parse(c); if (OPENS[SHARP[(p.r - k + 24) % 12] + (p.m ? "m" : "")]) v += n[c] / S.chords.length; } S.capo = keep; if (v > best[1]) best = [k, v]; } return best[0]; }
+
+/* ── 曲の一覧と取り込み ── */
+async function listSongs() {
+  const list = await api("/api/songs"); $("songs").replaceChildren(...list.map(s => { const li = document.createElement("li"), o = document.createElement("button"), d = document.createElement("button"), n = document.createElement("b"), t = document.createElement("span");
+    if (S && S.id === s.id) li.className = "sel"; o.className = "open"; n.textContent = s.title; t.className = "soft num"; t.textContent = `${s.key}、${Math.round(s.tempo)} BPM、${mmss(s.duration)}`; o.append(n, t); o.onclick = () => open_(s.id);
+    d.className = "del"; d.textContent = "消す"; d.setAttribute("aria-label", s.title + "を消す"); d.onclick = async () => { if (await box(`「${s.title}」を消しますか? コードと練習用の音が消えます。元のファイルは残ります。`, "消す")) { await api(`/api/songs/${s.id}/delete`, {}); S && S.id !== s.id ? listSongs() : home(); } }; li.append(o, d); return li; }));
+}
+async function home() {
+  audio.pause(); want++; S = null; document.body.classList.remove("playing"); $("player").hidden = true; $("home").hidden = false; document.title = "楽曲分解"; history.replaceState(null, "", "/"); $("homeErr").textContent = "";
+  try { await listSongs(); } catch {} watch();
+}
+$("add").onclick = home;
+const STEPS = [["音源を読み込む", 0], ["歌、ドラム、ベース、ギターに分ける", 6], ["コードを聞き取る", 86], ["練習用の音を用意する", 94]];
+function progress(title, pc) { $("jobTitle").textContent = title ? `「${title}」を解析しています` : "曲を受け取っています"; $("jobBar").style.width = pc + "%"; const at = STEPS.findLastIndex(x => pc >= x[1]); $("steps").replaceChildren(...STEPS.map((x, i) => { const li = document.createElement("li"); li.textContent = x[0]; li.className = i < at ? "done" : i === at ? "doing" : ""; return li; })); }
+let timer = 0;
+async function watch(started) {
+  clearTimeout(timer); let j; try { j = await api("/api/job"); } catch { $("homeErr").textContent = "アプリが止まっています。start.bat をもう一度開いてください。"; return; }
+  const busy = j.state === "run" || j.state === "upload"; $("job").hidden = !busy; $("entry").hidden = busy;
+  if (busy) { progress(j.title, j.percent); timer = setTimeout(() => watch(true), 700); }
+  else if (started && !S) { if (j.state === "done") open_(j.id); else if (j.state === "error") $("homeErr").textContent = j.error; }
+}
+async function begin(fn) { $("homeErr").textContent = ""; $("entry").hidden = true; $("job").hidden = false; progress("", 0); try { await fn(); watch(true); } catch (e) { $("homeErr").textContent = e.message; $("entry").hidden = false; $("job").hidden = true; } }
+const sendFile = f => f && begin(() => api("/api/upload?name=" + encodeURIComponent(f.name), f, true));
+$("file").onchange = e => { sendFile(e.target.files[0]); e.target.value = ""; };
+addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); }); addEventListener("dragleave", e => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
+addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("over"); if (!S && !$("entry").hidden) sendFile(e.dataTransfer.files[0]); });
+$("urlForm").onsubmit = e => { e.preventDefault(); const url = $("url").value.trim(); if (url) begin(() => api("/api/url", {url})).then(() => $("url").value = ""); };
+
+/* ── 練習の画面 ── */
+async function open_(id) {
+  let d; try { d = await api("/api/songs/" + id); } catch { return home(); }
+  clearTimeout(timer); S = d; loop = picking = null; editing = false; lastBeat = -2; on = new Set(Object.keys(PARTS)); drawMixer(); $("mixMsg").textContent = "";
+  $("home").hidden = true; $("player").hidden = false; document.title = S.title; history.replaceState(null, "", "#" + id); $("title").textContent = S.title; $("seek").max = S.duration; $("meter").value = S.meter; $("more").open = false; setSpeed(1); peaks = []; $("edit").setAttribute("aria-pressed", false); document.body.classList.add("playing"); listSongs(); api(`/api/songs/${id}/peaks`).then(p => { if (S && S.id === id) { peaks = p; paintWave(); } }).catch(() => {});
+  const b = bestCapo(); $("capo").replaceChildren(...[...Array(8).keys()].map(k => new Option((k ? k + "フレット" : "なし") + (k === b && b ? "(押さえやすい)" : ""), k))); $("capo").value = S.capo; draw(); scrollTo(0, 0); await load(0);
+}
+const PARTS = {guitar: "ギター", drums: "ドラム", bass: "ベース", piano: "キーボード", vocals: "ボーカル", other: "その他"};
+function drawMixer() {
+  $("mixer").replaceChildren(...Object.entries(PARTS).map(([k, name]) => { const el = document.createElement("div"), mk = (cls, label) => { const b = document.createElement("button"); b.className = cls; b.dataset.k = k; b.setAttribute("aria-label", label); return b; };
+    const sw = mk("sw", name), t = document.createElement("span"), solo = mk("solo", name + "だけ鳴らす"), dl = mk("dl", name + "の音を WAV で保存"), sub = document.createElement("div"); el.className = "part"; sub.className = "sub";
+    t.textContent = name; if ((S.quiet || []).includes(k)) { const w = document.createElement("span"); w.className = "weak"; w.textContent = "ほぼ音なし"; t.append(w); } sw.setAttribute("role", "switch"); sw.append(t); solo.textContent = "これだけ"; dl.textContent = "保存";
+    sw.onclick = () => { on.has(k) ? on.delete(k) : on.add(k); load(); }; solo.onclick = () => { on = new Set([k]); load(); }; dl.onclick = () => savePart(k, dl); sub.append(solo, dl); el.append(sw, sub); return el; })); paintMixer();
+}
+function paintMixer() { document.querySelectorAll("#mixer .sw").forEach(b => b.setAttribute("aria-checked", on.has(b.dataset.k))); $("allOn").hidden = on.size === 6; }
+$("allOn").onclick = () => { on = new Set(Object.keys(PARTS)); load(); };
+async function savePart(k, b) {
+  const song = S; if (b.disabled) return; b.disabled = true; b.textContent = "保存中"; $("mixMsg").textContent = "";
+  try { const r = await fetch(`/media/${song.id}/${k}.wav`); if (!r.ok) throw new Error((await r.json()).error); const u = URL.createObjectURL(await r.blob()), a = document.createElement("a"); a.href = u; a.download = `${song.title} - ${PARTS[k]}.wav`.replace(/[\\/:*?"<>|]/g, "_"); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); if (S === song) $("mixMsg").textContent = `${PARTS[k]}の音のダウンロードを始めました。`; }
+  catch (e) { if (S === song) $("mixMsg").textContent = e.message; }
+  b.disabled = false; b.textContent = "保存";
+}
+/* 選んだパートの音に差し替える。用意ができるまでは、いまの音を鳴らし続ける */
+async function load(at) {
+  const id = S.id, n = ++want, all = on.size === 6; paintMixer(); if (at !== undefined) { audio.pause(); $("play").disabled = true; }
+  let u; try { const r = await fetch(all ? `/media/${id}/song.mp3` : `/media/${id}/mix.wav?parts=${[...on].join(",")}`); if (!r.ok) throw new Error((await r.json()).error); u = URL.createObjectURL(await r.blob()); }
+  catch (e) { if (n === want && S) { $("mixMsg").textContent = e.message; if (!all) { on = new Set(Object.keys(PARTS)); paintMixer(); } } return; }
+  if (n !== want || !S || S.id !== id) return URL.revokeObjectURL(u);
+  const was = !audio.paused, t = at ?? audio.currentTime, old = blob; blob = u; audio.src = u; await new Promise(r => audio.onloadedmetadata = r); if (n !== want) return;
+  audio.currentTime = t; audio.playbackRate = rate; if (old) URL.revokeObjectURL(old); $("play").disabled = false; if (was) audio.play().catch(() => {}); label(); tick();
+}
+function draw() {
+  const n = S.beats.length, k = S.meter, pre = S.phase ? S.phase - k : 0; bars = []; for (let i = pre; i < n; i += k) bars.push([...Array(k).keys()].map(j => i + j).map(x => x >= 0 && x < n ? x : -1));
+  $("meta").textContent = `キー ${S.key}、${Math.round(S.tempo)} BPM、${S.meter}/4` + (S.steady ? "" : "(演奏に合わせて揺れます)"); $("chart").classList.toggle("edit", editing);
+  cells = bars.map((b, m) => { const el = document.createElement(editing ? "div" : "button"); el.className = "m"; const no = document.createElement("span"); no.className = "no"; no.textContent = m + 1; el.append(no);
+    b.forEach((x, j) => { const first = j === 0 || b[j - 1] < 0 || S.chords[x] !== S.chords[b[j - 1]], s = document.createElement(editing && x >= 0 ? "button" : "span"); s.className = "b";
+      if (x >= 0 && (first || editing)) { s.innerHTML = pretty(S.chords[x]); if (S.chords[x] === "-") s.classList.add("same"); if (S.unsure[x] && first) { const q = document.createElement("span"); q.className = "q"; q.title = "自信のない所"; s.append(q); } }
+      if (editing && x >= 0) { s.setAttribute("aria-label", `${m + 1}小節 ${j + 1}拍目 ${show(S.chords[x])}`); s.onclick = () => ask(m, j); } el.append(s); });
+    if (!editing) { el.setAttribute("aria-label", `${m + 1}小節 ` + [...new Set(b.filter(x => x >= 0).map(x => show(S.chords[x])))].join(" ")); el.onclick = () => hit(m); } return el; });
+  $("chart").replaceChildren(...cells); lastBeat = -2;
+  runs = []; for (let i = 0; i < n;) { let j = i; while (j < n && S.chords[j] === S.chords[i]) j++; const e = document.createElement("div"); e.className = "run" + (S.chords[i] === "-" ? " rest" : ""); e.style.left = i * BW + "px"; e.style.width = (j - i) * BW + "px"; if (S.chords[i] !== "-") e.innerHTML = pretty(S.chords[i]) + `<span class="soft">${j - i}拍</span>`; runs.push([i, j, e]); i = j; }
+  $("track").replaceChildren(...runs.map(r => r[2]), ...bars.map((b, m) => { const e = document.createElement("div"); e.className = "bl num"; e.style.left = (pre + m * k) * BW + "px"; e.textContent = m + 1; return e; })); paintLoop(); tick(); say();
+}
+function say() { $("hint").textContent = editing ? "直したい拍を押してください。終わったら、もう一度「コードを直す」を押します。" : picking === "a" ? "くり返しの最初の小節を押してください。" : picking !== null ? "くり返しの最後の小節を押してください。" : S.capo ? `カポ${S.capo}で押さえる形を表示しています。` : "小節を押すと、そこから聞けます。赤い点は、聞き取りに自信のない所です。"; }
+const barStart = m => S.beats[bars[m].find(x => x >= 0)], barEnd = m => m + 1 < bars.length ? barStart(m + 1) : S.duration;
+function hit(m) {
+  if (picking === "a") { picking = m; loop = [m, m]; paintLoop(); return say(); }
+  if (picking !== null) { loop = [Math.min(picking, m), Math.max(picking, m)]; picking = null; paintLoop(); say(); m = loop[0]; }
+  audio.currentTime = barStart(m); tick(); if (audio.paused && !$("play").disabled) audio.play();
+}
+function paintLoop() { cells.forEach((c, m) => c.classList.toggle("loop", !!loop && m >= loop[0] && m <= loop[1])); const on = loop && picking === null; $("loop").textContent = picking !== null ? "選ぶのをやめる" : on ? `${loop[0] + 1}〜${loop[1] + 1}小節をやめる` : "範囲を選ぶ"; $("loop").setAttribute("aria-pressed", !!(on || picking !== null)); }
+function beatAt(t) { let a = 0, b = S.beats.length; while (a < b) { const m = (a + b) >> 1; S.beats[m] <= t + .02 ? a = m + 1 : b = m; } return a - 1; }
+function tick() {
+  if (!S) return; let t = audio.currentTime || 0;
+  if (loop && picking === null && !audio.paused && (t >= barEnd(loop[1]) - .01 || t < barStart(loop[0]) - .3)) { audio.currentTime = t = barStart(loop[0]); }
+  const f = beatPos(t); $("track").style.transform = `translateX(${56 - f * BW}px)`; if (!seeking) $("seek").value = t; paintWave(); $("time").textContent = mmss(t) + " / " + mmss(S.duration);
+  const i = beatAt(t); if (i === lastBeat) return; runs.forEach(r => r[2].classList.toggle('on', i >= r[0] && i < r[1])); const here = Math.max(0, i), old = lastBeat; lastBeat = i; const m = Math.floor((here + (S.phase ? S.meter - S.phase : 0)) / S.meter);
+  if (old === -2 || !cells[m].classList.contains("on")) { cells.forEach((c, k) => c.classList.toggle("on", k === m)); if (!audio.paused) { const r = cells[m].getBoundingClientRect(), top = $("stage").offsetHeight + 12; if (r.top < top + 8 || r.bottom > innerHeight - $("dock").offsetHeight - 80) scrollTo({top: scrollY + r.top - top - 20, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"}); } }
+  const c = S.chords[here]; $("cur").innerHTML = pretty(c); $("curSvg").innerHTML = diagram(c);
+}
+/* 流れるコードと波形 */
+const BW = 64; let runs = [], peaks = [], rate = 1;
+function beatPos(t) { const b = S.beats, i = beatAt(t), n = b.length, d = 60 / S.tempo; return i < 0 ? (t - b[0]) / d : i >= n - 1 ? n - 1 + (t - b[n - 1]) / d : i + Math.max(0, t - b[i]) / (b[i + 1] - b[i]); }
+function paintWave() {
+  const c = $("wave"), w = c.clientWidth, h = c.clientHeight, r = devicePixelRatio || 1; if (!w || !S) return; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+  const g = c.getContext("2d"), st = getComputedStyle(document.documentElement), col = k => st.getPropertyValue(k), x = (audio.currentTime || 0) / S.duration * w, n = Math.floor(w / 4); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  if (loop && picking === null) { const a = barStart(loop[0]) / S.duration * w; g.fillStyle = col("--loop"); g.fillRect(a, 0, barEnd(loop[1]) / S.duration * w - a, h); }
+  for (let i = 0; i < n; i++) { const a = Math.floor(i / n * peaks.length), z = Math.max(a + 1, Math.floor((i + 1) / n * peaks.length)), v = peaks.length ? Math.max(...peaks.slice(a, z)) : .04, y = Math.max(2, v * (h - 6)); g.fillStyle = i * 4 < x ? col("--now") : col("--soft"); g.globalAlpha = i * 4 < x ? 1 : .45; g.fillRect(i * 4, (h - y) / 2, 2.5, y); }
+  g.globalAlpha = 1; g.fillStyle = col("--ink"); g.fillRect(x - 1, 0, 2, h);
+}
+addEventListener("resize", () => S && paintWave());
+function setSpeed(v) { rate = v; audio.playbackRate = v; document.querySelectorAll("#speed button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === v)); }
+document.querySelectorAll("#speed button").forEach(b => b.onclick = () => setSpeed(+b.dataset.v));
+const step = d => { const m = cells.findIndex(c => c.classList.contains("on")); audio.currentTime = barStart(Math.max(0, Math.min(bars.length - 1, m + d))); tick(); };
+$("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
+addEventListener("click", e => { if (!$("more").contains(e.target) || e.target.closest(".menu button")) $("more").open = false; });
+(function frame() { if (S && !audio.paused) tick(); requestAnimationFrame(frame); })();
+const label = () => { $("play").innerHTML = audio.paused ? ICON.play : ICON.pause; $("play").setAttribute("aria-label", audio.paused ? "再生" : "止める"); };
+audio.onplay = audio.onpause = label; audio.onended = label; audio.preservesPitch = true;
+const toggle = () => { if ($("play").disabled) return; audio.paused ? audio.play() : audio.pause(); };
+$("play").onclick = toggle; $("seek").oninput = e => { seeking = true; audio.currentTime = +e.target.value; seeking = false; tick(); };
+const save = async (o) => { Object.assign(S, o); draw(); try { await api("/api/songs/" + S.id, o); } catch (e) { $("hint").textContent = "保存できませんでした。" + e.message; } };
+$("capo").onchange = e => save({capo: +e.target.value});
+$("loop").onclick = () => { if (picking !== null || loop) picking = loop = null; else { picking = "a"; if (editing) { editing = false; $("edit").setAttribute("aria-pressed", false); draw(); } } paintLoop(); say(); };
+$("edit").onclick = () => { editing = !editing; picking = null; $("edit").setAttribute("aria-pressed", editing); draw(); };
+$("back").onclick = () => { $("edit").setAttribute("aria-pressed", false); home(); };
+$("shift").onclick = () => { loop = null; save({phase: (S.phase + 1) % S.meter}); }; $("meter").onchange = e => { loop = null; save({meter: +e.target.value, phase: S.phase % +e.target.value}); };
+$("print").onclick = () => print(); $("rename").onclick = async () => { const t = await box("題名", "変える", S.title); if (t) { await save({title: t}); $("title").textContent = document.title = t; listSongs(); } };
+$("reset").onclick = async () => { if (await box("手で直したコードを、最初に聞き取ったものに戻しますか?", "戻す")) save({chords: [...S.auto.chords], phase: S.meter === 4 ? S.auto.phase : S.phase}); };
+
+/* ── コードを直す ── */
+function ask(m, j) { target = [m, j]; const p = parse(S.chords[bars[m][j]]); root = p ? (p.r - S.capo + 24) % 12 : 0; kind = p ? (p.m ? "m" : "") : "-"; $("pickTitle").textContent = `${m + 1}小節の${j + 1}拍目` + (S.capo ? `(カポ${S.capo}の形で選ぶ)` : ""); paintPick(); $("pick").showModal(); }
+function paintPick() { $("roots").replaceChildren(...(useFlat() ? FLAT : SHARP).map((n, r) => { const b = document.createElement("button"); b.textContent = n; b.setAttribute("aria-pressed", kind !== "-" && r === root); b.onclick = () => { root = r; if (kind === "-") kind = ""; paintPick(); }; return b; })); document.querySelectorAll("#kind button").forEach(b => { b.setAttribute("aria-pressed", b.dataset.v === kind); b.onclick = () => { kind = b.dataset.v; paintPick(); }; }); }
+function apply(one) { const [m, j] = target, c = kind === "-" ? "-" : SHARP[(root + S.capo) % 12] + kind, chords = [...S.chords], unsure = [...S.unsure]; bars[m].slice(j, one ? j + 1 : undefined).forEach(x => { if (x >= 0) { chords[x] = c; unsure[x] = false; } }); $("pick").close(); save({chords, unsure}); }
+$("toEnd").onclick = () => apply(false); $("oneBeat").onclick = () => apply(true); $("cancel").onclick = () => $("pick").close();
+addEventListener("keydown", e => { if (!S || $("pick").open || $("box").open || /INPUT|SELECT|TEXTAREA|SUMMARY/.test(e.target.tagName) && e.target.type !== "range") return;
+  if (e.key === " ") { if (e.target.tagName === "BUTTON" && e.target.id !== "play" && !e.target.classList.contains("m")) return; e.preventDefault(); toggle(); }
+  else if (e.target.type !== "range" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) step(e.key === "ArrowRight" ? 1 : -1); });
+addEventListener("keyup", e => { if (S && e.key === " " && (e.target.id === "play" || e.target.classList?.contains("m"))) e.preventDefault(); });
+label(); location.hash.length === 13 ? open_(location.hash.slice(1)) : home();
+</script>
+</body>
+</html>
