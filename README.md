@@ -6,6 +6,8 @@
 
 ![演奏の画面](docs/play.jpg)
 
+https://github.com/user-attachments/assets/e61fe188-9dcd-429c-bd9d-7aa3f06b9a11
+
 舞台では、4つの灯りが音に合わせて回ります。3D モデルを自分で用意すると、ここで女の子が踊ります(下の「おどる子を呼ぶ」)。
 
 ## できること
