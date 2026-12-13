@@ -45,7 +45,7 @@ document.querySelectorAll('#level button').forEach(b => b.onclick = () => { opt.
 $('offset').oninput = e => { opt.offset = +e.target.value; save(); paint(); }; $('calm').onchange = e => { opt.calm = e.target.checked; save(); paint(); };
 $('start').onclick = () => play(false); $('auto').onclick = () => play(true); $('listen').onclick = () => listen();
 
-// キャラ選び。モデルも踊りのデータも、自分で model/ に置く。そろっていなければ、舞台では4つの灯りが回る
+// キャラ選び。踊りのデータは、自分で model/ に置く。そろうまでは、舞台では4つの灯りが回る
 const placed = await fetch('/api/model').then(r => r.json()).catch(() => []), lack = Object.values(CLIPS).map(c => `${c.file}.vrma`).filter(f => !placed.includes(f)), cast = lack.length ? [] : CAST.filter(c => placed.includes(c.file)), dancer = () => cast.find(c => c.id === opt.who) || cast[0];
 $('cast').replaceChildren(...cast.map(c => { const b = document.createElement('button'), i = document.createElement('img'), t = document.createElement('b'), s = document.createElement('span'); b.value = c.id; i.onerror = () => { i.onerror = null; i.src = artOf({ id: c.id, title: c.name }); }; i.src = `./img/cast-${c.id}.jpg`; i.alt = ''; t.textContent = c.name; s.textContent = c.note; b.append(i, t, s); b.onclick = () => choose(c.id); return b; }));
 async function choose(id) {
@@ -53,7 +53,10 @@ async function choose(id) {
   if (ok) { world.city.setPoster(`./img/cast-${id}.jpg`); if (before) world.avatar.cheer(); $('castm').textContent = ''; save(); } else { if (before) { opt.who = before; world.avatar.use(before); } mark(); $('castm').textContent = 'このキャラを読み込めませんでした。'; }
 }
 if (cast.length) choose(dancer().id);
-else { world.city.setPoster(artOf({ id: '', title: '音の街' })); $('castm').textContent = !placed.length ? 'いまは、4つの灯りが舞台で回っています。おどる子の呼び方は、README にあります。' : lack.length ? `踊りのデータが足りません。model フォルダに入れてください: ${lack.join('、')}` : 'モデル(.vrm)が見つかりません。ファイルの名前を、README と同じにしてください。'; }
+else {
+  const n = CAST.filter(c => placed.includes(c.file)).length, all = Object.keys(CLIPS).length; world.city.setPoster(artOf({ id: '', title: '音の街' }));
+  $('castm').textContent = !n ? 'いまは、4つの灯りが舞台で回っています。おどる子の呼び方は、README にあります。' : lack.length === all ? `踊りのデータを入れると、${n}人が踊ります。入れ方は README にあります。` : `踊りのデータは、あと${lack.length}つです。そろうと、${n}人が踊ります。model フォルダに入れてください: ${lack.join('、')}`;
+}
 
 // 読み込みと開始
 function sound() { ctx ||= new AudioContext({ latencyHint: 'interactive' }); if (!master) { master = ctx.createGain(); master.gain.value = MUTE ? 0 : 0.9; master.connect(ctx.destination); } return ctx.resume(); }

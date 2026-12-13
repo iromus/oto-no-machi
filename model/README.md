@@ -1,8 +1,7 @@
-# ここに、おどる子と踊りのデータを置きます
+# おどる子と、踊りのデータの置き場
 
-くわしい手順は、1つ上の [README](../README.md) の「おどる子を呼ぶ」にあります。置いたファイルは Git に入りません。
+おどる子の4人(`.vrm`)は、最初から入っています。下の踊りのデータ8つをここに入れると、踊ります。落とす場所は、1つ上の [README](../README.md) の「おどる子を呼ぶ」にあります。
 
-| 置くもの | ファイルの名前 |
-|---|---|
-| おどる子(1人でも可) | `AvatarSample_B.vrm`、`AvatarSample_A.vrm`、`AvatarSample_C.vrm`、`vita.vrm` |
-| 踊りのデータ(8つ全部) | `Male_WaveDance.vrma`、`samba_dancing.vrma`、`Dance_Hip_Hop.vrma`、`Dance_Disco.vrma`、`Bboy_Uprock.vrma`、`Happy.vrma`、`Bashful.vrma`、`Clap.vrma` |
+`Male_WaveDance.vrma`、`samba_dancing.vrma`、`Dance_Hip_Hop.vrma`、`Dance_Disco.vrma`、`Bboy_Uprock.vrma`、`Happy.vrma`、`Bashful.vrma`、`Clap.vrma`
+
+自分で入れたファイルは、Git に入りません。4人のモデルは MIT License の対象外です(条件は [ASSETS.md](../ASSETS.md))。

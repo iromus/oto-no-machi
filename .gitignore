@@ -4,4 +4,8 @@ songs/
 .venv/
 port.txt
 model/*.vrm
+!model/AvatarSample_A.vrm
+!model/AvatarSample_B.vrm
+!model/AvatarSample_C.vrm
+!model/vita.vrm
 model/*.vrma
