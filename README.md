@@ -26,7 +26,7 @@ Windows と [Python](https://www.python.org/downloads/) の **3.10〜3.13** が�
 3. 4分の曲なら、3分ほど待つ
 4. 「あそぶ」を押して、光が線に重なったらキーを押す
 
-すぐに試したいときは、`story` フォルダの `opening.mp3`(自作の短い曲)を入れてみてください。終わるときは、一緒に開く黒い画面を閉じます。
+すぐに試したいときは、`sample` フォルダの `加速する夜の果て.mp3` を入れてみてください。この街のテーマ曲のサビ、約35秒です(Google の Gemini で作成)。終わるときは、一緒に開く黒い画面を閉じます。
 
 | キー | 音 |
 |---|---|
@@ -69,4 +69,6 @@ Windows と [Python](https://www.python.org/downloads/) の **3.10〜3.13** が�
 - 光とゆれが強めです。苦手な人は、「調整」の「光とゆれを、ひかえめにする」を入れてください。
 
 ## ライセンス
-プログラムと `story` の音は MIT License です。ほかの人の素材と部品には、それぞれの条件があります。一覧は [ASSETS.md](ASSETS.md) を見てください。
+- **プログラムと `story` の音**: MIT License です。
+- **`sample` の曲「加速する夜の果て」**: **MIT License の対象外**です。Google の Gemini で作った曲のサビで、AI 製だと分かる透かし(SynthID)が入っています。使うときは、[Google の規約](https://policies.google.com/terms)と[生成 AI の使用禁止ポリシー](https://policies.google.com/terms/generative-ai/use-policy)に従ってください。人が作った曲として紹介したり、AI の学習に使ったりしないでください。
+- **ほかの人の素材と部品**: それぞれの条件があります。一覧は [ASSETS.md](ASSETS.md) を見てください。
